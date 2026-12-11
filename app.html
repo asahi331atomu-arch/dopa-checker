@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dopa Checker - スクリーンタイム＆本日のドパガキ</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 18px 14px 40px;
+    }
+    .container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid #334155;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .badge.close-mode {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+    h1 { font-size: 21px; line-height: 1.4; margin-bottom: 6px; }
+    .app-name { color: var(--accent); }
+    .subtext { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin-bottom: 14px; }
+
+    /* 本日のドパガキ表彰バナー */
+    .dopagaki-card {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(245, 158, 11, 0.15));
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .dopagaki-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .dopagaki-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--warning);
+    }
+    .group-tag {
+      font-size: 11px;
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .king-box {
+      background: rgba(15, 23, 42, 0.75);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--danger);
+    }
+    .king-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .king-detail {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .member-rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .member-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 8px;
+    }
+
+    /* スクリーンタイム強調ボックス */
+    .screentime-hero {
+      background: #172033;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .screentime-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .screentime-value { font-size: 30px; font-weight: 800; color: var(--text); }
+    .screentime-sub { font-size: 12px; color: var(--warning); margin-top: 4px; }
+
+    /* リマインドタスク枠 */
+    .todo-alert {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 4px solid var(--warning);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .todo-alert-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warning);
+      margin-bottom: 6px;
+    }
+    .todo-reminder-list {
+      list-style: none;
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* 5分ロック表示 */
+    .lock-box {
+      display: none;
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid var(--danger);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .lock-timer {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--danger);
+      margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #0f172a;
+      padding: 11px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .stat-num { font-size: 21px; font-weight: 800; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-stop {
+      background: var(--success);
+      color: #064e3b;
+      margin-bottom: 10px;
+    }
+    .btn-stop:active { opacity: 0.85; }
+    .btn-continue {
+      background: #334155;
+      color: var(--muted);
+    }
+    .btn-continue.ready {
+      background: rgba(244, 63, 94, 0.2);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .btn-continue:disabled { cursor: not-allowed; opacity: 0.55; }
+    .btn-share {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      margin-top: 10px;
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      text-align: center;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    h2 { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .text-input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      min-width: 0;
+    }
+    .action-btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    .todo-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #0f172a;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+    }
+    .todo-manage-item.done span { text-decoration: line-through; color: var(--muted); }
+    .todo-actions button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      margin-left: 8px;
+      font-size: 12.5px;
+    }
+
+    .app-list { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+    .app-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: #0f172a;
+      border-radius: 8px;
+    }
+    .manual-add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .mini-btn {
+      flex: 1;
+      padding: 7px;
+      font-size: 12px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* 超軽量2軸CSS棒グラフ */
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+    .css-chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 140px;
+      padding-top: 16px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .bar-pair {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 95px;
+      width: 100%;
+      justify-content: center;
+    }
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      flex: 1;
+      max-width: 16px;
+    }
+    .bar-val {
+      font-size: 9px;
+      color: var(--muted);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .bar-fill-time {
+      width: 100%;
+      background: var(--accent);
+      border-radius: 4px 4px 1px 1px;
+      min-height: 3px;
+    }
+    .bar-fill-stop {
+      width: 100%;
+      background: var(--success);
+      border-radius: 4px 4px 1px 1px;
+      min-height: 3px;
+    }
+    .bar-date {
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 本日のドパガキランキングカード（友達グループ共有） -->
+    <div class="dopagaki-card" id="dopagakiSection">
+      <div class="dopagaki-header">
+        <span class="dopagaki-title">👑 本日のドパガキ速報</span>
+        <span class="group-tag" id="activeGroupBadge">未参加</span>
+      </div>
+      <div id="dopagakiContent">
+        <p style="font-size: 12.5px; color: var(--muted);">下の「👥 友達グループ設定」でニックネームと合言葉を入れると、本日のドパガキが表示されます！</p>
+      </div>
+    </div>
+
+    <!-- メイン警告カード -->
+    <div class="card">
+      <span class="badge" id="modeBadge">⚠️ クールダウン確認</span>
+      <h1 id="mainHeading"><span id="targetApp" class="app-name">YouTube</span> を開こうとしています</h1>
+      <p class="subtext" id="warningMessage"></p>
+
+      <div class="screentime-hero">
+        <div class="screentime-label">📱 今日の対象アプリ合計スクリーンタイム</div>
+        <div class="screentime-value" id="totalScreenTimeText">0分</div>
+        <div class="screentime-sub" id="timeEquivalentText">まだ今日の利用時間はありません</div>
+      </div>
+
+      <div class="todo-alert" id="todoAlertBox">
+        <div class="todo-alert-title">🔥 今日まだ終わっていないタスクがあります！</div>
+        <ul class="todo-reminder-list" id="todoReminderList"></ul>
+      </div>
+
+      <div class="lock-box" id="lockBox">
+        <div style="font-size: 13px; font-weight: 700; color: var(--danger);">🔒 クールダウン・ロック発動中</div>
+        <div class="lock-timer" id="lockTimerText">05:00</div>
+        <div style="font-size: 12px; color: var(--muted);">我慢を選択したため、あと5分間は開けません。今のうちにタスクを進めよう！</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-num" id="todayOpenCount" style="color: var(--danger);">0回</div>
+          <div class="stat-label">今日の起動回数</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="todayStopCount" style="color: var(--success);">0回</div>
+          <div class="stat-label">今日我慢できた回数</div>
+        </div>
+      </div>
+
+      <button class="btn btn-stop" id="stopBtn">やっぱりやめる（5分間ロックして我慢！）</button>
+      <button class="btn btn-continue" id="continueBtn" disabled>それでも開く（あと 5 秒）</button>
+      <button class="btn btn-share" id="shareBtn">📤 今日の記録＆ドパガキをシェア</button>
+      <div class="feedback" id="feedbackBox"></div>
+    </div>
+
+    <!-- 友達グループ設定（合言葉方式・超軽量） -->
+    <div class="card">
+      <h2>👥 友達グループ設定（合言葉が同じ人とランキング共有）</h2>
+      <div class="input-row">
+        <input type="text" id="nicknameInput" class="text-input" placeholder="自分の名前（例：たいよう）" />
+        <input type="text" id="groupCodeInput" class="text-input" placeholder="合言葉（例：totsuka）" />
+        <button class="action-btn" id="saveGroupBtn">保存・同期</button>
+      </div>
+      <div id="syncStatusText" style="font-size: 11.5px; color: var(--muted);"></div>
+    </div>
+
+    <!-- アプリ別スクリーンタイム＆手動加算 -->
+    <div class="card">
+      <h2>⏱️ 今日のアプリ別スクリーンタイム・我慢回数</h2>
+      <div class="app-list" id="appBreakdown"></div>
+      <div class="manual-add-row">
+        <button class="mini-btn" onclick="addManualMinutes(10)">+10分 手動記録</button>
+        <button class="mini-btn" onclick="addManualMinutes(30)">+30分 手動記録</button>
+      </div>
+    </div>
+
+    <!-- 今日やることリスト -->
+    <div class="card">
+      <h2>📝 今日やることリスト（未完了が警告画面に出ます）</h2>
+      <div class="input-row">
+        <input type="text" id="todoInput" class="text-input" placeholder="例：統計の課題、TOEIC単語30個..." />
+        <button class="action-btn" id="addTodoBtn">追加</button>
+      </div>
+      <div id="todoManageList"></div>
+    </div>
+
+    <!-- 過去7日間の推移グラフ -->
+    <div class="card">
+      <h2>📈 過去7日間の推移（利用時間 vs 我慢できた回数）</h2>
+      <div class="chart-legend">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--accent);"></span>利用時間 (分)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--success);"></span>我慢できた回数</div>
+      </div>
+      <div class="css-chart" id="weeklyChart"></div>
+    </div>
+  </div>
+
+  <!-- ローカル画面描画（即時実行・0.01秒で表示） -->
+  <script>
+    const LOG_KEY = "stop_scroll_logs_v3";
+    const TODO_KEY = "stop_scroll_todos_v1";
+    const LOCK_KEY = "stop_scroll_lock_until";
+    const SESSION_KEY = "stop_scroll_active_session";
+    const PROFILE_KEY = "stop_scroll_profile_v1";
+
+    const params = new URLSearchParams(window.location.search);
+    const appName = params.get("app") || "YouTube";
+    const eventType = params.get("event") || "open";
+
+    document.getElementById("targetApp").textContent = appName;
+
+    function getDateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - offsetDays);
+      return d.toISOString().split("T")[0];
+    }
+
+    function formatMinutes(totalMin) {
+      const m = Math.round(totalMin);
+      if (m < 60) return `${m}分`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem > 0 ? `${h}時間${rem}分` : `${h}時間`;
+    }
+
+    function loadLogs() {
+      try { return JSON.parse(localStorage.getItem(LOG_KEY)) || {}; } catch { return {}; }
+    }
+    function saveLogs(data) { localStorage.setItem(LOG_KEY, JSON.stringify(data)); }
+
+    function loadProfile() {
+      try { return JSON.parse(localStorage.getItem(PROFILE_KEY)) || { nickname: "", groupCode: "", userId: "u_" + Math.random().toString(36).slice(2, 10) }; }
+      catch { return { nickname: "", groupCode: "", userId: "u_" + Math.random().toString(36).slice(2, 10) }; }
+    }
+    function saveProfile(p) { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
+
+    function loadTodos() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(TODO_KEY));
+        if (saved) return saved;
+      } catch {}
+      return [
+        { id: 1, text: "大学の課題・復習を終わらせる", done: false },
+        { id: 2, text: "就活の自己分析メモを1つ書く", done: false }
+      ];
+    }
+    function saveTodos(todos) { localStorage.setItem(TODO_KEY, JSON.stringify(todos)); }
+
+    function getTodayRecord(data) {
+      const today = getDateKey(0);
+      if (!data[today]) data[today] = { opens: {}, stops: {}, minutes: {} };
+      if (!data[today].minutes) data[today].minutes = {};
+      return data[today];
+    }
+
+    function handleCloseEventIfNeeded() {
+      if (eventType !== "close") return;
+      const rawSession = localStorage.getItem(SESSION_KEY);
+      const badge = document.getElementById("modeBadge");
+      const heading = document.getElementById("mainHeading");
+      badge.textContent = "✅ 使用終了ログ記録";
+      badge.classList.add("close-mode");
+
+      if (rawSession) {
+        try {
+          const session = JSON.parse(rawSession);
+          const elapsedMin = Math.max(1, Math.min(60, Math.round((Date.now() - session.startTime) / 60000)));
+          const data = loadLogs();
+          const todayRec = getTodayRecord(data);
+          const target = session.app || appName;
+          todayRec.minutes[target] = (todayRec.minutes[target] || 0) + elapsedMin;
+          saveLogs(data);
+          localStorage.removeItem(SESSION_KEY);
+          heading.innerHTML = `<span class="app-name">${target}</span> の利用（+${elapsedMin}分）を記録しました`;
+        } catch {
+          heading.innerHTML = `<span class="app-name">${appName}</span> を閉じました`;
+        }
+      } else {
+        heading.innerHTML = `<span class="app-name">${appName}</span> を閉じました`;
+      }
+    }
+
+    let lockInterval = null;
+    function checkLockState() {
+      const lockUntil = Number(localStorage.getItem(LOCK_KEY) || 0);
+      const now = Date.now();
+      const lockBox = document.getElementById("lockBox");
+      const continueBtn = document.getElementById("continueBtn");
+
+      if (lockUntil > now) {
+        lockBox.style.display = "block";
+        continueBtn.disabled = true;
+        continueBtn.classList.remove("ready");
+        continueBtn.textContent = "🔒 5分間ロック中（開けません）";
+
+        if (lockInterval) clearInterval(lockInterval);
+        lockInterval = setInterval(() => {
+          const remain = Number(localStorage.getItem(LOCK_KEY) || 0) - Date.now();
+          if (remain <= 0) {
+            clearInterval(lockInterval);
+            localStorage.removeItem(LOCK_KEY);
+            lockBox.style.display = "none";
+            continueBtn.disabled = false;
+            continueBtn.classList.add("ready");
+            continueBtn.textContent = `記録して「${appName}」を開く`;
+          } else {
+            const m = String(Math.floor(remain / 60000)).padStart(2, "0");
+            const s = String(Math.floor((remain % 60000) / 1000)).padStart(2, "0");
+            document.getElementById("lockTimerText").textContent = `${m}:${s}`;
+          }
+        }, 1000);
+        return true;
+      }
+      lockBox.style.display = "none";
+      return false;
+    }
+
+    function render() {
+      const data = loadLogs();
+      const todayRec = getTodayRecord(data);
+      const todos = loadTodos();
+
+      const totalOpens = Object.values(todayRec.opens).reduce((a, b) => a + b, 0);
+      const totalStops = Object.values(todayRec.stops).reduce((a, b) => a + b, 0);
+      const totalMinutes = Object.values(todayRec.minutes).reduce((a, b) => a + b, 0);
+      const appOpens = todayRec.opens[appName] || 0;
+      const appMinutes = todayRec.minutes[appName] || 0;
+
+      document.getElementById("todayOpenCount").textContent = `${totalOpens}回`;
+      document.getElementById("todayStopCount").textContent = `${totalStops}回`;
+      document.getElementById("totalScreenTimeText").textContent = formatMinutes(totalMinutes);
+
+      const eqEl = document.getElementById("timeEquivalentText");
+      if (totalMinutes === 0 && totalStops === 0) {
+        eqEl.textContent = "今日はまだ0分！良いスタートです";
+      } else if (totalMinutes === 0 && totalStops > 0) {
+        eqEl.textContent = `🎉 誘惑に${totalStops}回勝利中！（約${totalStops * 15}分の時間を守っています）`;
+      } else if (totalMinutes < 30) {
+        eqEl.textContent = `英単語約 ${Math.round(totalMinutes * 1.5)}個 覚えられる時間です`;
+      } else if (totalMinutes < 90) {
+        eqEl.textContent = `大学の講義 ${Math.round((totalMinutes / 90) * 10) / 10}コマ分に相当します`;
+      } else {
+        eqEl.textContent = `⚠️ バイト時給1,200円換算で約 ${Math.round((totalMinutes / 60) * 1200)}円分の時間です`;
+      }
+
+      if (eventType !== "close") {
+        const msgEl = document.getElementById("warningMessage");
+        if (appOpens === 0 && appMinutes === 0) {
+          msgEl.textContent = `今日初めての「${appName}」です。下のタスクを先に片付けませんか？`;
+        } else {
+          msgEl.textContent = `今日すでに「${appName}」を ${appOpens}回（${formatMinutes(appMinutes)}）使っています。本当に続けますか？`;
+        }
+      }
+
+      const uncompleted = todos.filter(t => !t.done);
+      const alertBox = document.getElementById("todoAlertBox");
+      const reminderList = document.getElementById("todoReminderList");
+      reminderList.innerHTML = "";
+      if (uncompleted.length > 0) {
+        alertBox.style.display = "block";
+        uncompleted.forEach(t => {
+          const li = document.createElement("li");
+          li.textContent = `・${t.text}`;
+          reminderList.appendChild(li);
+        });
+      } else {
+        alertBox.style.display = "none";
+      }
+
+      const manageList = document.getElementById("todoManageList");
+      manageList.innerHTML = "";
+      todos.forEach(t => {
+        const div = document.createElement("div");
+        div.className = `todo-manage-item ${t.done ? "done" : ""}`;
+        div.innerHTML = `
+          <span onclick="toggleTodo(${t.id})" style="cursor:pointer; flex:1;">${t.done ? "✅" : "⬜"} ${t.text}</span>
+          <div class="todo-actions"><button onclick="deleteTodo(${t.id})">削除</button></div>
+        `;
+        manageList.appendChild(div);
+      });
+
+      const breakdownEl = document.getElementById("appBreakdown");
+      breakdownEl.innerHTML = "";
+      const allApps = new Set([
+        ...Object.keys(todayRec.opens),
+        ...Object.keys(todayRec.stops),
+        ...Object.keys(todayRec.minutes),
+        appName
+      ]);
+      allApps.forEach(name => {
+        const o = todayRec.opens[name] || 0;
+        const s = todayRec.stops[name] || 0;
+        const m = todayRec.minutes[name] || 0;
+        const row = document.createElement("div");
+        row.className = "app-item";
+        row.innerHTML = `
+          <span><b>${name}</b></span>
+          <span><b>${formatMinutes(m)}</b>（起動${o} / 我慢<span style="color:var(--success)">${s}</span>）</span>
+        `;
+        breakdownEl.appendChild(row);
+      });
+
+      renderCssChart(data);
+    }
+
+    function renderCssChart(data) {
+      const chartEl = document.getElementById("weeklyChart");
+      chartEl.innerHTML = "";
+      const days = [];
+      let maxTime = 60;
+      let maxStop = 5;
+
+      for (let i = 6; i >= 0; i--) {
+        const key = getDateKey(i);
+        const rec = data[key] || { minutes: {}, stops: {} };
+        const totalMin = Object.values(rec.minutes || {}).reduce((a, b) => a + b, 0);
+        const totalStop = Object.values(rec.stops || {}).reduce((a, b) => a + b, 0);
+        if (totalMin > maxTime) maxTime = totalMin;
+        if (totalStop > maxStop) maxStop = totalStop;
+        days.push({ label: key.slice(5), totalMin, totalStop });
+      }
+
+      days.forEach(d => {
+        const timePct = Math.max(4, Math.round((d.totalMin / maxTime) * 80));
+        const stopPct = Math.max(4, Math.round((d.totalStop / maxStop) * 80));
+        const col = document.createElement("div");
+        col.className = "bar-col";
+        col.innerHTML = `
+          <div class="bar-pair">
+            <div class="bar-group">
+              <div class="bar-val">${d.totalMin > 0 ? d.totalMin + "m" : ""}</div>
+              <div class="bar-fill-time" style="height: ${timePct}%;"></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-val" style="color:var(--success);">${d.totalStop > 0 ? d.totalStop + "回" : ""}</div>
+              <div class="bar-fill-stop" style="height: ${stopPct}%;"></div>
+            </div>
+          </div>
+          <div class="bar-date">${d.label}</div>
+        `;
+        chartEl.appendChild(col);
+      });
+    }
+
+    window.addManualMinutes = (mins) => {
+      const data = loadLogs();
+      const todayRec = getTodayRecord(data);
+      todayRec.minutes[appName] = (todayRec.minutes[appName] || 0) + mins;
+      saveLogs(data);
+      render();
+      if (window.syncToCloud) window.syncToCloud();
+    };
+
+    document.getElementById("addTodoBtn").addEventListener("click", () => {
+      const input = document.getElementById("todoInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const todos = loadTodos();
+      todos.push({ id: Date.now(), text, done: false });
+      saveTodos(todos);
+      input.value = "";
+      render();
+    });
+
+    window.toggleTodo = (id) => {
+      saveTodos(loadTodos().map(t => t.id === id ? { ...t, done: !t.done } : t));
+      render();
+    };
+
+    window.deleteTodo = (id) => {
+      saveTodos(loadTodos().filter(t => t.id !== id));
+      render();
+    };
+
+    handleCloseEventIfNeeded();
+
+    const isLocked = checkLockState();
+    let countdown = 5;
+    const continueBtn = document.getElementById("continueBtn");
+    if (!isLocked) {
+      const timer = setInterval(() => {
+        if (checkLockState()) { clearInterval(timer); return; }
+        countdown--;
+        if (countdown > 0) {
+          continueBtn.textContent = `それでも開く（あと ${countdown} 秒）`;
+        } else {
+          clearInterval(timer);
+          continueBtn.disabled = false;
+          continueBtn.classList.add("ready");
+          continueBtn.textContent = `記録して「${appName}」を開く`;
+        }
+      }, 1000);
+    }
+
+    const feedbackBox = document.getElementById("feedbackBox");
+    document.getElementById("stopBtn").addEventListener("click", () => {
+      const data = loadLogs();
+      const todayRec = getTodayRecord(data);
+      todayRec.stops[appName] = (todayRec.stops[appName] || 0) + 1;
+      saveLogs(data);
+
+      localStorage.setItem(LOCK_KEY, String(Date.now() + 5 * 60 * 1000));
+      checkLockState();
+      render();
+      if (window.syncToCloud) window.syncToCloud();
+
+      feedbackBox.style.display = "block";
+      feedbackBox.style.background = "rgba(16, 185, 129, 0.15)";
+      feedbackBox.style.color = "#10b981";
+      feedbackBox.textContent = "ナイス判断！5分間ロックしました。今のうちにタスクを1つ片付けよう 👍";
+    });
+
+    continueBtn.addEventListener("click", () => {
+      const data = loadLogs();
+      const todayRec = getTodayRecord(data);
+      todayRec.opens[appName] = (todayRec.opens[appName] || 0) + 1;
+      saveLogs(data);
+
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ app: appName, startTime: Date.now() }));
+      render();
+      if (window.syncToCloud) window.syncToCloud();
+
+      feedbackBox.style.display = "block";
+      feedbackBox.style.background = "rgba(244, 63, 94, 0.15)";
+      feedbackBox.style.color = "#f43f5e";
+      feedbackBox.textContent = `計測開始！左上の「< ${appName}」をタップして戻ると利用時間を計測します。`;
+    });
+
+    let latestKingText = "";
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const data = loadLogs();
+      const todayRec = getTodayRecord(data);
+      const totalStops = Object.values(todayRec.stops).reduce((a, b) => a + b, 0);
+      const totalMinutes = Object.values(todayRec.minutes).reduce((a, b) => a + b, 0);
+
+      const kingLine = latestKingText ? `\n${latestKingText}` : "";
+      const shareText = `【Dopa Checker 記録】\n今日のスクリーンタイム：${formatMinutes(totalMinutes)} / 我慢回数：${totalStops}回 💪${kingLine}\n#DopaChecker #本日のドパガキ`;
+
+      if (navigator.share) {
+        try { await navigator.share({ title: "Dopa Checker 記録", text: shareText }); } catch {}
+      } else {
+        await navigator.clipboard.writeText(shareText);
+        feedbackBox.style.display = "block";
+        feedbackBox.style.background = "rgba(56, 189, 248, 0.15)";
+        feedbackBox.style.color = "#38bdf8";
+        feedbackBox.textContent = "シェア用テキストをコピーしました！LINEやXに貼り付けられます 📋";
+      }
+    });
+
+    // プロフィール入力欄の初期セット
+    const initProf = loadProfile();
+    document.getElementById("nicknameInput").value = initProf.nickname;
+    document.getElementById("groupCodeInput").value = initProf.groupCode;
+
+    render();
+  </script>
+
+  <!-- Firebase非同期クラウド同期（裏側で軽く通信・本日のドパガキ集計） -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCgFUNhqcxzwCE3dBpy-H91PIUoPVjpYI8",
+      authDomain: "dopa-checker25.firebaseapp.com",
+      projectId: "dopa-checker25",
+      storageBucket: "dopa-checker25.firebasestorage.app",
+      messagingSenderId: "401502664004",
+      appId: "1:401502664004:web:61da0b0ba19de113031311"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.syncToCloud = async function() {
+      const prof = loadProfile();
+      const statusEl = document.getElementById("syncStatusText");
+      const badgeEl = document.getElementById("activeGroupBadge");
+
+      if (!prof.nickname || !prof.groupCode) {
+        badgeEl.textContent = "未参加";
+        return;
+      }
+
+      badgeEl.textContent = `グループ: ${prof.groupCode}`;
+      statusEl.textContent = "同期中...";
+
+      try {
+        const today = getDateKey(0);
+        const data = loadLogs();
+        const todayRec = getTodayRecord(data);
+        const totalMinutes = Object.values(todayRec.minutes).reduce((a, b) => a + b, 0);
+        const totalOpens = Object.values(todayRec.opens).reduce((a, b) => a + b, 0);
+        const totalStops = Object.values(todayRec.stops).reduce((a, b) => a + b, 0);
+
+        // 自分の今日の記録を軽量ドキュメントとして保存
+        const docId = `${today}_${prof.groupCode}_${prof.userId}`;
+        await setDoc(doc(db, "daily_scores", docId), {
+          date: today,
+          groupCode: prof.groupCode,
+          userId: prof.userId,
+          nickname: prof.nickname,
+          minutes: totalMinutes,
+          opens: totalOpens,
+          stops: totalStops,
+          updatedAt: Date.now()
+        });
+
+        // 同じ合言葉＆今日のメンバーだけ取得
+        const q = query(
+          collection(db, "daily_scores"),
+          where("date", "==", today),
+          where("groupCode", "==", prof.groupCode)
+        );
+        const snap = await getDocs(q);
+        const members = [];
+        snap.forEach(d => members.push(d.data()));
+
+        // ドパガキ度（利用時間優先、同点なら起動回数）で降順ソート
+        members.sort((a, b) => (b.minutes - a.minutes) || (b.opens - a.opens));
+
+        renderDopagaki(members);
+        statusEl.textContent = `✅ 最終同期: ${new Date().toLocaleTimeString().slice(0, 5)}（${members.length}人参加中）`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "⚠️ 同期エラー（ローカル記録は保存済みです）";
+      }
+    };
+
+    function renderDopagaki(members) {
+      const box = document.getElementById("dopagakiContent");
+      if (members.length === 0) return;
+
+      const king = members[0];
+      latestKingText = `👑 本日のドパガキ：${king.nickname}（${formatMinutes(king.minutes)} / 起動${king.opens}回）`;
+
+      let listHtml = `<div class="member-rank-list">`;
+      members.forEach((m, idx) => {
+        const icon = idx === 0 ? "👑" : `${idx + 1}位`;
+        listHtml += `
+          <div class="member-row">
+            <span><b>${icon} ${m.nickname}</b></span>
+            <span><b>${formatMinutes(m.minutes)}</b>（起動${m.opens} / 我慢<span style="color:var(--success)">${m.stops}</span>）</span>
+          </div>
+        `;
+      });
+      listHtml += `</div>`;
+
+      box.innerHTML = `
+        <div class="king-box">
+          <div style="font-size:11px; color:var(--danger); font-weight:700;">👑 本日のドパガキ（一番スマホに負けた人）</div>
+          <div class="king-name">${king.nickname}（${formatMinutes(king.minutes)}）</div>
+          <div class="king-detail">起動回数: ${king.opens}回 / 我慢成功: ${king.stops}回</div>
+        </div>
+        ${listHtml}
+      `;
+    }
+
+    document.getElementById("saveGroupBtn").addEventListener("click", () => {
+      const nickname = document.getElementById("nicknameInput").value.trim();
+      const groupCode = document.getElementById("groupCodeInput").value.trim();
+      if (!nickname || !groupCode) {
+        alert("ニックネームと合言葉の両方を入力してね！");
+        return;
+      }
+      const prof = loadProfile();
+      prof.nickname = nickname;
+      prof.groupCode = groupCode;
+      saveProfile(prof);
+      window.syncToCloud();
+    });
+
+    // ページ読み込み時に自動同期
+    window.syncToCloud();
+  </script>
+</body>
+</html>
