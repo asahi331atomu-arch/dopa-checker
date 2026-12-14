@@ -81,6 +81,7 @@ input{flex:1;background:#0d0d0f;border:1px solid #3a3a3c;color:var(--text);paddi
       <button class="act" id="saveGrp">同期</button>
     </div>
     <div id="syncSt" style="font-size:11px;color:var(--muted)"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">端末ID: <b id="devId" onclick="navigator.clipboard.writeText(this.textContent)"></b>（タップでコピー）</div>
   </div>
 
   <div class="card">
@@ -97,7 +98,13 @@ document.getElementById("appBadge").textContent=`⚠️ ${appName} の起動を�
 const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const getSt=()=>{try{return(JSON.parse(localStorage.getItem(DK))||{})[todayKey()]||{wins:0,loses:0}}catch{return{wins:0,loses:0}}};
 const setSt=s=>{let a={};try{a=JSON.parse(localStorage.getItem(DK))||{}}catch{}a[todayKey()]=s;localStorage.setItem(DK,JSON.stringify(a))};
-const getPr=()=>{try{return JSON.parse(localStorage.getItem(PK))||{nick:"",code:"",uid:"u_"+Math.random().toString(36).slice(2,9)}}catch{return{nick:"",code:"",uid:"u_"+Math.random().toString(36).slice(2,9)}}};
+/* ① uid を最初の1回だけ作って保存し、以後は固定する */
+const getPr=()=>{
+  let p={};
+  try{p=JSON.parse(localStorage.getItem(PK))||{}}catch{}
+  if(!p.uid){p.uid="u_"+Math.random().toString(36).slice(2,9);localStorage.setItem(PK,JSON.stringify(p))}
+  return{nick:"",code:"",...p};
+};
 const setPr=p=>localStorage.setItem(PK,JSON.stringify(p));
 const getTd=()=>{try{return JSON.parse(localStorage.getItem(TK))||[{id:1,t:"大学の課題を終わらせる",d:false}]}catch{return[]}};
 const setTd=t=>localStorage.setItem(TK,JSON.stringify(t));
@@ -117,7 +124,11 @@ document.getElementById("addTodo").onclick=()=>{const i=document.getElementById(
 window.togTd=id=>{setTd(getTd().map(x=>x.id===id?{...x,d:!x.d}:x));ui()};
 window.delTd=id=>{setTd(getTd().filter(x=>x.id!==id));ui()};
 
-const pr=getPr();document.getElementById("nickIn").value=pr.nick;document.getElementById("codeIn").value=pr.code;
+const pr=getPr();
+document.getElementById("nickIn").value=pr.nick;
+document.getElementById("codeIn").value=pr.code;
+/* ④ 端末IDを表示（ショートカットに貼る用） */
+document.getElementById("devId").textContent=pr.uid;
 ui();
 
 const lu=parseInt(localStorage.getItem(LK)||"0",10);
@@ -126,16 +137,33 @@ if(lu>Date.now()){showLock(lu)}else{
   const iv=setInterval(()=>{sec--;if(sec>0){b.textContent=`それでも見る（あと ${sec} 秒）`}else{clearInterval(iv);b.disabled=false;b.classList.add("ready");b.textContent="それでも見る（10分間許可）"}},1000);
 }
 async function doResist(){const s=getSt();s.wins++;setSt(s);const u=Date.now()+600000;localStorage.setItem(LK,String(u));ui();showLock(u);if(window.sync)await window.sync()}
-async function doAllow(){const s=getSt();s.loses++;setSt(s);ui();if(window.sync){try{await window.sync()}catch{}}location.href="shortcuts://run-shortcut?name="+encodeURIComponent("ドパガキ")+"&input=text&text=allow"}
+
+/* ② Firestoreに許可期限を保存 → 成功したらアプリを開く */
+const SCHEMES={YouTube:"youtube://",TikTok:"tiktok://",Instagram:"instagram://",X:"twitter://",Twitter:"twitter://"};
+async function doAllow(){
+  const b=document.getElementById("allowBtn");
+  b.disabled=true;b.textContent="許可を保存中...";
+  try{await window.setAllow()}catch{b.disabled=false;b.textContent="保存失敗。もう一度タップ";return}
+  const s=getSt();s.loses++;setSt(s);ui();
+  try{await Promise.race([window.sync(),new Promise(r=>setTimeout(r,1500))])}catch{}
+  const u=SCHEMES[appName];
+  if(u)location.href=u;else b.textContent="許可済み。アプリに戻ってOK";
+}
+
 function showLock(u){document.getElementById("mainScr").classList.add("hidden");document.getElementById("lockScr").classList.remove("hidden");const f=()=>{const d=Math.max(0,u-Date.now());document.getElementById("lTimer").textContent=`${String(Math.floor(d/60000)).padStart(2,"0")}:${String(Math.floor((d%60000)/1000)).padStart(2,"0")}`};f();setInterval(f,500)}
 window.kingTxt="";
 async function doShare(){const s=getSt();const tx=`【Dopa Checker】我慢:${s.wins}回 / 敗北:${s.loses}回${window.kingTxt?"\n"+window.kingTxt:""}\n#本日のドパガキ`;if(navigator.share){try{await navigator.share({text:tx})}catch{}}else{await navigator.clipboard.writeText(tx);alert("コピーしました！")}}
 </script>
 
 <script type="module">
+/* ③ Timestamp を import に追加 */
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getFirestore,doc,setDoc,collection,query,where,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,setDoc,collection,query,where,getDocs,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyCgFUNhqcxzwCE3dBpy-H91PIUoPVjpYI8",authDomain:"dopa-checker25.firebaseapp.com",projectId:"dopa-checker25",storageBucket:"dopa-checker25.firebasestorage.app",messagingSenderId:"401502664004",appId:"1:401502664004:web:61da0b0ba19de113031311"}));
+
+/* 許可期限（今+10分）を devices/{uid} に保存。ショートカットがここを読む */
+window.setAllow=()=>setDoc(doc(db,"devices",getPr().uid),{allowUntil:Timestamp.fromMillis(Date.now()+600000),updatedAt:Date.now()});
+
 window.sync=async()=>{
   const p=getPr(),st=document.getElementById("syncSt"),bg=document.getElementById("gBadge");
   if(!p.nick||!p.code){bg.textContent="未参加";return}
