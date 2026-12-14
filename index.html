@@ -19,7 +19,6 @@
       display: inline-block; background: rgba(255, 69, 58, 0.15); color: #ff453a;
       font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 14px;
     }
-    .badge-green { background: rgba(48, 209, 88, 0.15); color: #30d158; }
     h1 { font-size: 22px; line-height: 1.4; margin-bottom: 12px; font-weight: 800; }
     p { font-size: 14px; color: #a1a1a6; line-height: 1.6; margin-bottom: 20px; }
     .stats {
@@ -37,12 +36,10 @@
     .btn-allow:disabled { opacity: 0.4; }
     .hidden { display: none; }
     .timer { font-size: 34px; font-weight: 800; color: #ff453a; margin: 16px 0; font-variant-numeric: tabular-nums; }
-    .timer-green { color: #30d158; }
   </style>
 </head>
 <body>
-
-  <!-- 1. 通常警告画面 -->
+  <!-- 通常警告画面 -->
   <div class="card" id="mainScreen">
     <div class="badge" id="appBadge">⚠️ 衝動アクセス検知</div>
     <h1>本当に今それを開く必要がありますか？</h1>
@@ -55,7 +52,7 @@
     <button class="btn btn-allow" id="allowBtn" disabled onclick="chooseAllow()">それでも見る（あと 5 秒）</button>
   </div>
 
-  <!-- 2. 10分ロック中画面 -->
+  <!-- 10分ロック中画面 -->
   <div class="card hidden" id="lockScreen">
     <div class="badge">🔒 10分ロック発動中</div>
     <h1>誘惑に勝利しました！</h1>
@@ -65,14 +62,6 @@
       <div class="stat-box"><span>誘惑に勝利した回数</span><strong id="winCountLock">0回</strong></div>
       <div class="stat-box"><span>累計我慢時間</span><strong id="savedMinutesLock">0分</strong></div>
     </div>
-  </div>
-
-  <!-- 3. 10分許可中画面 -->
-  <div class="card hidden" id="allowScreen">
-    <div class="badge badge-green">✅ 10分間視聴許可中</div>
-    <h1>許可時間内です</h1>
-    <p>下のボタンを押すか、アプリ切替から対象アプリに戻って視聴できます。</p>
-    <div class="timer timer-green" id="allowTimer">10:00</div>
   </div>
 
   <script>
@@ -92,12 +81,9 @@
 
     const now = Date.now();
     const lockUntil = parseInt(localStorage.getItem("dopa_lock_until") || "0", 10);
-    const allowUntil = parseInt(localStorage.getItem("dopa_allow_until") || "0", 10);
 
     if (lockUntil > now) {
       showLockView(lockUntil);
-    } else if (allowUntil > now) {
-      showAllowView(allowUntil);
     } else {
       let sec = 5;
       const allowBtn = document.getElementById("allowBtn");
@@ -118,38 +104,23 @@
       localStorage.setItem("dopa_wins", String(wins));
       const until = Date.now() + 10 * 60 * 1000;
       localStorage.setItem("dopa_lock_until", String(until));
-      localStorage.removeItem("dopa_allow_until");
       updateStatsUI();
       showLockView(until);
     }
 
     function chooseAllow() {
-      const until = Date.now() + 10 * 60 * 1000;
-      localStorage.setItem("dopa_allow_until", String(until));
-      localStorage.removeItem("dopa_lock_until");
-      showAllowView(until);
+      // ショートカットへ "allow" を送り、10分間ブロックを解除させる
+      location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("ドパガキ") + "&input=text&text=allow";
     }
 
     function showLockView(until) {
       document.getElementById("mainScreen").classList.add("hidden");
-      document.getElementById("allowScreen").classList.add("hidden");
       document.getElementById("lockScreen").classList.remove("hidden");
-      startCountdown("lockTimer", until);
-    }
-
-    function showAllowView(until) {
-      document.getElementById("mainScreen").classList.add("hidden");
-      document.getElementById("lockScreen").classList.add("hidden");
-      document.getElementById("allowScreen").classList.remove("hidden");
-      startCountdown("allowTimer", until);
-    }
-
-    function startCountdown(elId, until) {
       const tick = () => {
         const diff = Math.max(0, until - Date.now());
         const m = String(Math.floor(diff / 60000)).padStart(2, "0");
         const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
-        document.getElementById(elId).textContent = `${m}:${s}`;
+        document.getElementById("lockTimer").textContent = `${m}:${s}`;
       };
       tick();
       setInterval(tick, 500);
