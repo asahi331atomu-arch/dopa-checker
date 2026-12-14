@@ -94,6 +94,7 @@ input{flex:1;background:#0d0d0f;border:1px solid #3a3a3c;color:var(--text);paddi
 <script>
 const DK="dopa_v2",TK="todo_v1",PK="prof_v1",LK="lock_v2";
 const appName=new URLSearchParams(location.search).get("app")||"娯楽アプリ";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 document.getElementById("appBadge").textContent=`⚠️ ${appName} の起動をブロック`;
 const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const getSt=()=>{try{return(JSON.parse(localStorage.getItem(DK))||{})[todayKey()]||{wins:0,loses:0}}catch{return{wins:0,loses:0}}};
@@ -117,8 +118,8 @@ function ui(){
   document.getElementById("mCntL").textContent=(s.wins*10)+"分";
   const td=getTd(),un=td.filter(x=>!x.d);
   document.getElementById("todoAlert").classList.toggle("hidden",un.length===0);
-  document.getElementById("todoRem").innerHTML=un.map(x=>`<div>・${x.t}</div>`).join("");
-  document.getElementById("todoList").innerHTML=td.map(x=>`<div class="t-item ${x.d?"done":""}"><span onclick="togTd(${x.id})">${x.d?"✅":"⬜"} ${x.t}</span><button onclick="delTd(${x.id})">削除</button></div>`).join("");
+  document.getElementById("todoRem").innerHTML=un.map(x=>`<div>・${esc(x.t)}</div>`).join("");
+  document.getElementById("todoList").innerHTML=td.map(x=>`<div class="t-item ${x.d?"done":""}"><span onclick="togTd(${x.id})">${x.d?"✅":"⬜"} ${esc(x.t)}</span><button onclick="delTd(${x.id})">削除</button></div>`).join("");
 }
 document.getElementById("addTodo").onclick=()=>{const i=document.getElementById("todoIn");if(!i.value.trim())return;const t=getTd();t.push({id:Date.now(),t:i.value.trim(),d:false});setTd(t);i.value="";ui()};
 window.togTd=id=>{setTd(getTd().map(x=>x.id===id?{...x,d:!x.d}:x));ui()};
@@ -180,7 +181,7 @@ window.sync=async()=>{
     m.sort((a,b)=>((b.loses||0)-(a.loses||0))||((a.wins||0)-(b.wins||0)));
     if(m.length){
       const k=m[0];window.kingTxt=`👑本日のドパガキ:${k.nickname}(敗北${k.loses||0}回)`;
-      document.getElementById("dopaList").innerHTML=`<div class="king"><div style="font-size:11px;color:var(--danger);font-weight:700">👑 本日のドパガキ</div><div style="font-size:17px;font-weight:800">${k.nickname}（敗北 ${k.loses||0}回）</div><div style="font-size:11.5px;color:var(--muted)">我慢成功: ${k.wins||0}回</div></div>`+m.map((x,i)=>`<div class="row"><span><b>${i===0?"👑":(i+1)+"位"} ${x.nickname}</b></span><span>敗北<b>${x.loses||0}</b> / 我慢<span style="color:var(--success)">${x.wins||0}</span></span></div>`).join("");
+      document.getElementById("dopaList").innerHTML=`<div class="king"><div style="font-size:11px;color:var(--danger);font-weight:700">👑 本日のドパガキ</div><div style="font-size:17px;font-weight:800">${esc(k.nickname)}（敗北 ${k.loses||0}回）</div><div style="font-size:11.5px;color:var(--muted)">我慢成功: ${k.wins||0}回</div></div>`+m.map((x,i)=>`<div class="row"><span><b>${i===0?"👑":(i+1)+"位"} ${esc(x.nickname)}</b></span><span>敗北<b>${x.loses||0}</b> / 我慢<span style="color:var(--success)">${x.wins||0}</span></span></div>`).join("");
     }
     st.textContent=`✅ 同期完了(${m.length}人)`;
   }catch{st.textContent="⚠️ 同期エラー"}
