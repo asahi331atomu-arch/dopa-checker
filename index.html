@@ -162,7 +162,11 @@ import{getFirestore,doc,setDoc,collection,query,where,getDocs,Timestamp}from"htt
 const db=getFirestore(initializeApp({apiKey:"AIzaSyCgFUNhqcxzwCE3dBpy-H91PIUoPVjpYI8",authDomain:"dopa-checker25.firebaseapp.com",projectId:"dopa-checker25",storageBucket:"dopa-checker25.firebasestorage.app",messagingSenderId:"401502664004",appId:"1:401502664004:web:61da0b0ba19de113031311"}));
 
 /* 許可期限（今+10分）を devices/{uid} に保存。ショートカットがここを読む */
-window.setAllow=()=>setDoc(doc(db,"devices",getPr().uid),{allowUntil:Timestamp.fromMillis(Date.now()+600000),updatedAt:Date.now()});
+window.setAllow=()=>{
+  const d=new Date(Date.now()+600000),z=n=>String(n).padStart(2,"0");
+  const num=Number(`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`);
+  return setDoc(doc(db,"devices",getPr().uid),{allowUntil:Timestamp.fromMillis(d.getTime()),allowUntilNum:num,updatedAt:Date.now()});
+};
 
 window.sync=async()=>{
   const p=getPr(),st=document.getElementById("syncSt"),bg=document.getElementById("gBadge");
