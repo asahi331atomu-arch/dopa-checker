@@ -1,380 +1,160 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dopa Checker - 本日のドパガキ＆10分ロック</title>
-  <style>
-    :root {
-      --bg: #0d0d0f;
-      --card: #1c1c1e;
-      --text: #f5f5f7;
-      --muted: #a1a1a6;
-      --accent: #38bdf8;
-      --danger: #ff453a;
-      --success: #30d158;
-      --warning: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 18px 14px 40px;
-    }
-    .container {
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid #2c2c2e;
-      border-radius: 18px;
-      padding: 20px 18px;
-    }
-    .badge {
-      display: inline-block;
-      background: rgba(255, 69, 58, 0.15);
-      color: var(--danger);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    h1 { font-size: 21px; line-height: 1.4; margin-bottom: 8px; font-weight: 800; }
-    .subtext { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin-bottom: 16px; }
-    h2 { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; font-weight: 700; }
-
-    /* 本日のドパガキ表彰バナー */
-    .dopagaki-card {
-      background: linear-gradient(135deg, rgba(255, 69, 58, 0.2), rgba(245, 158, 11, 0.14));
-      border: 1px solid rgba(255, 69, 58, 0.45);
-      border-radius: 18px;
-      padding: 16px;
-    }
-    .dopagaki-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .dopagaki-title { font-size: 13.5px; font-weight: 800; color: var(--warning); }
-    .group-tag {
-      font-size: 11px;
-      background: rgba(13, 13, 15, 0.75);
-      color: var(--accent);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-weight: 700;
-    }
-    .king-box {
-      background: rgba(13, 13, 15, 0.75);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      border-left: 4px solid var(--danger);
-    }
-    .king-name { font-size: 18px; font-weight: 800; color: var(--text); }
-    .king-detail { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .member-rank-list { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-    .member-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 7px 10px;
-      background: rgba(13, 13, 15, 0.55);
-      border-radius: 8px;
-    }
-
-    /* リマインドタスク枠 */
-    .todo-alert {
-      background: rgba(245, 158, 11, 0.12);
-      border-left: 4px solid var(--warning);
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-    }
-    .todo-alert-title { font-size: 12px; font-weight: 700; color: var(--warning); margin-bottom: 6px; }
-    .todo-reminder-list { list-style: none; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
-
-    /* 統計 */
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .stat-box {
-      background: #2c2c2e;
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-    }
-    .stat-box span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .stat-box strong { font-size: 20px; font-weight: 800; }
-
-    /* ボタン */
-    .btn {
-      width: 100%;
-      padding: 15px;
-      border-radius: 12px;
-      border: none;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-bottom: 10px;
-    }
-    .btn-resist { background: var(--success); color: #000; }
-    .btn-allow { background: #2c2c2e; color: var(--muted); font-size: 14px; }
-    .btn-allow.ready {
-      background: rgba(255, 69, 58, 0.18);
-      color: var(--danger);
-      border: 1px solid var(--danger);
-    }
-    .btn-allow:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-share {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      margin-bottom: 0;
-    }
-    .hidden { display: none !important; }
-    .timer {
-      font-size: 36px;
-      font-weight: 800;
-      color: var(--danger);
-      text-align: center;
-      margin: 14px 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* 入力フォーム＆タスク管理 */
-    .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
-    .text-input {
-      flex: 1;
-      background: #0d0d0f;
-      border: 1px solid #3a3a3c;
-      color: var(--text);
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      min-width: 0;
-    }
-    .action-btn {
-      background: var(--accent);
-      color: #000;
-      border: none;
-      border-radius: 10px;
-      padding: 0 14px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      font-size: 13px;
-    }
-    .todo-manage-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 10px;
-      background: #0d0d0f;
-      border-radius: 8px;
-      margin-bottom: 6px;
-      font-size: 13.5px;
-    }
-    .todo-manage-item.done span { text-decoration: line-through; color: var(--muted); }
-    .todo-actions button {
-      background: none;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      margin-left: 8px;
-      font-size: 12px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dopa Checker</title>
+<style>
+:root{--bg:#0d0d0f;--card:#1c1c1e;--text:#f5f5f7;--muted:#a1a1a6;--accent:#38bdf8;--danger:#ff453a;--success:#30d158;--warn:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:16px 14px 40px}
+.wrap{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid #2c2c2e;border-radius:16px;padding:18px 16px}
+.dopa{background:linear-gradient(135deg,rgba(255,69,58,.2),rgba(245,158,11,.14));border:1px solid rgba(255,69,58,.45);border-radius:16px;padding:15px}
+.dopa-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tag{font-size:11px;background:rgba(13,13,15,.8);color:var(--accent);padding:3px 9px;border-radius:99px;font-weight:700}
+.king{background:rgba(13,13,15,.75);border-radius:10px;padding:10px;margin-bottom:8px;border-left:4px solid var(--danger)}
+.row{display:flex;justify-content:space-between;padding:6px 10px;background:rgba(13,13,15,.55);border-radius:8px;font-size:13px;margin-top:4px}
+.badge{display:inline-block;background:rgba(255,69,58,.15);color:var(--danger);font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;margin-bottom:8px}
+h1{font-size:20px;line-height:1.4;margin-bottom:6px;font-weight:800}
+h2{font-size:13px;color:var(--muted);margin-bottom:8px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:14px}
+.todo-box{background:rgba(245,158,11,.12);border-left:4px solid var(--warn);padding:10px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat{background:#2c2c2e;border-radius:10px;padding:10px;text-align:center}
+.stat span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.stat strong{font-size:19px;font-weight:800}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px}
+.btn-ok{background:var(--success);color:#000}
+.btn-ng{background:#2c2c2e;color:var(--muted);font-size:14px}
+.btn-ng.ready{background:rgba(255,69,58,.18);color:var(--danger);border:1px solid var(--danger)}
+.btn-ng:disabled{opacity:.45}
+.btn-sh{background:rgba(56,189,248,.15);color:var(--accent);border:1px solid rgba(56,189,248,.4);margin-bottom:0}
+.hidden{display:none!important}
+.timer{font-size:34px;font-weight:800;color:var(--danger);text-align:center;margin:12px 0;font-variant-numeric:tabular-nums}
+.in-row{display:flex;gap:6px;margin-bottom:8px}
+input{flex:1;background:#0d0d0f;border:1px solid #3a3a3c;color:var(--text);padding:9px 10px;border-radius:9px;font-size:13px;min-width:0}
+.act{background:var(--accent);color:#000;border:none;border-radius:9px;padding:0 12px;font-weight:700;font-size:13px}
+.t-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#0d0d0f;border-radius:8px;margin-bottom:5px;font-size:13px}
+.t-item.done span{text-decoration:line-through;color:var(--muted)}
+.t-item button{background:none;border:none;color:var(--muted);font-size:12px}
+</style>
 </head>
 <body>
-  <div class="container">
-    <!-- 1. 本日のドパガキランキング（Firebase共有） -->
-    <div class="dopagaki-card">
-      <div class="dopagaki-header">
-        <span class="dopagaki-title">👑 本日のドパガキ速報</span>
-        <span class="group-tag" id="activeGroupBadge">未参加</span>
-      </div>
-      <div id="dopagakiContent">
-        <p style="font-size: 12.5px; color: var(--muted); line-height: 1.5;">
-          下の「👥 友達グループ設定」で名前と合言葉を入れると、今日一番誘惑に負けた<strong>「本日のドパガキ」</strong>が表示されます！
-        </p>
-      </div>
-    </div>
-
-    <!-- 2. 通常警告画面 -->
-    <div class="card" id="mainScreen">
-      <div class="badge" id="appBadge">⚠️ 衝動アクセス検知</div>
-      <h1>本当に今それを開く必要がありますか？</h1>
-      <p class="subtext">無意識のドーパミン消費を止めよう。<br>我慢すれば<strong>10分間のロック</strong>がかかります。</p>
-
-      <div class="todo-alert" id="todoAlertBox">
-        <div class="todo-alert-title">🔥 今日まだ終わっていないタスクがあります！</div>
-        <ul class="todo-reminder-list" id="todoReminderList"></ul>
-      </div>
-
-      <div class="stats">
-        <div class="stat-box"><span>今日誘惑に勝った回数</span><strong id="winCount" style="color:var(--success)">0回</strong></div>
-        <div class="stat-box"><span>今日負けた回数</span><strong id="loseCount" style="color:var(--danger)">0回</strong></div>
-      </div>
-
-      <button class="btn btn-resist" onclick="chooseResist()">我慢する（10分ロック）</button>
-      <button class="btn btn-allow" id="allowBtn" disabled onclick="chooseAllow()">それでも見る（あと 5 秒）</button>
-      <button class="btn btn-share" onclick="shareRecord()">📤 今日の記録＆ドパガキをシェア</button>
-    </div>
-
-    <!-- 3. 10分ロック中画面 -->
-    <div class="card hidden" id="lockScreen">
-      <div class="badge">🔒 10分ロック発動中</div>
-      <h1>誘惑に勝利しました！</h1>
-      <p class="subtext">ロック解除まで対象アプリは使えません。<br>ホーム画面に戻って下のタスクを進めよう。</p>
-      <div class="timer" id="lockTimer">10:00</div>
-      <div class="stats">
-        <div class="stat-box"><span>今日誘惑に勝った回数</span><strong id="winCountLock" style="color:var(--success)">0回</strong></div>
-        <div class="stat-box"><span>累計我慢時間</span><strong id="savedMinutesLock" style="color:var(--success)">0分</strong></div>
-      </div>
-      <button class="btn btn-share" onclick="shareRecord()">📤 今日の記録＆ドパガキをシェア</button>
-    </div>
-
-    <!-- 4. 友達グループ設定 -->
-    <div class="card">
-      <h2>👥 友達グループ設定（同じ合言葉でランキング共有）</h2>
-      <div class="input-row">
-        <input type="text" id="nicknameInput" class="text-input" placeholder="名前（例：たいよう）" />
-        <input type="text" id="groupCodeInput" class="text-input" placeholder="合言葉（例：totsuka）" />
-        <button class="action-btn" id="saveGroupBtn">保存・同期</button>
-      </div>
-      <div id="syncStatusText" style="font-size: 11.5px; color: var(--muted);"></div>
-    </div>
-
-    <!-- 5. 今日やることリスト -->
-    <div class="card">
-      <h2>📝 今日やることリスト（未完了が警告画面に出ます）</h2>
-      <div class="input-row">
-        <input type="text" id="todoInput" class="text-input" placeholder="例：大学の課題、TOEIC単語..." />
-        <button class="action-btn" id="addTodoBtn">追加</button>
-      </div>
-      <div id="todoManageList"></div>
-    </div>
+<div class="wrap">
+  <div class="dopa">
+    <div class="dopa-hd"><span style="font-size:13px;font-weight:800;color:var(--warn)">👑 本日のドパガキ速報</span><span class="tag" id="gBadge">未参加</span></div>
+    <div id="dopaList"><p style="font-size:12px;color:var(--muted)">下のグループ設定で名前と合言葉を入れると表示されます</p></div>
   </div>
 
-  <!-- ローカル状態＆ショートカット連携 -->
-  <script>
-    const DAILY_KEY = "dopa_daily_stats_v2";
-    const TODO_KEY = "stop_scroll_todos_v1";
-    const PROFILE_KEY = "stop_scroll_profile_v1";
+  <div class="card" id="mainScr">
+    <div class="badge" id="appBadge">⚠️ 衝動アクセス検知</div>
+    <h1>本当に今それを開く必要がありますか？</h1>
+    <p class="sub">我慢すれば<strong>10分間のロック</strong>がかかります。</p>
+    <div class="todo-box" id="todoAlert"><div style="font-size:11.5px;font-weight:700;color:var(--warn);margin-bottom:4px">🔥 未完了タスク</div><div id="todoRem"></div></div>
+    <div class="stats">
+      <div class="stat"><span>今日勝った回数</span><strong id="wCnt" style="color:var(--success)">0回</strong></div>
+      <div class="stat"><span>今日負けた回数</span><strong id="lCnt" style="color:var(--danger)">0回</strong></div>
+    </div>
+    <button class="btn btn-ok" onclick="doResist()">我慢する（10分ロック）</button>
+    <button class="btn btn-ng" id="allowBtn" disabled onclick="doAllow()">それでも見る（あと 5 秒）</button>
+    <button class="btn btn-sh" onclick="doShare()">📤 今日の記録をシェア</button>
+  </div>
 
-    const params = new URLSearchParams(location.search);
-    const appName = params.get("app") || "娯楽アプリ";
-    document.getElementById("appBadge").textContent = `⚠️ ${appName} の起動をブロック`;
+  <div class="card hidden" id="lockScr">
+    <div class="badge">🔒 10分ロック発動中</div>
+    <h1>誘惑に勝利しました！</h1>
+    <p class="sub">ホームに戻ってタスクを進めよう。</p>
+    <div class="timer" id="lTimer">10:00</div>
+    <div class="stats">
+      <div class="stat"><span>今日勝った回数</span><strong id="wCntL" style="color:var(--success)">0回</strong></div>
+      <div class="stat"><span>累計我慢時間</span><strong id="mCntL" style="color:var(--success)">0分</strong></div>
+    </div>
+    <button class="btn btn-sh" onclick="doShare()">📤 今日の記録をシェア</button>
+  </div>
 
-    function getTodayKey() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+  <div class="card">
+    <h2>👥 友達グループ設定</h2>
+    <div class="in-row">
+      <input id="nickIn" placeholder="名前(例:たいよう)">
+      <input id="codeIn" placeholder="合言葉(例:totsuka)">
+      <button class="act" id="saveGrp">同期</button>
+    </div>
+    <div id="syncSt" style="font-size:11px;color:var(--muted)"></div>
+  </div>
+
+  <div class="card">
+    <h2>📝 今日やることリスト</h2>
+    <div class="in-row"><input id="todoIn" placeholder="課題やタスクを追加..."><button class="act" id="addTodo">追加</button></div>
+    <div id="todoList"></div>
+  </div>
+</div>
+
+<script>
+const DK="dopa_v2",TK="todo_v1",PK="prof_v1",LK="lock_v2";
+const appName=new URLSearchParams(location.search).get("app")||"娯楽アプリ";
+document.getElementById("appBadge").textContent=`⚠️ ${appName} の起動をブロック`;
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const getSt=()=>{try{return(JSON.parse(localStorage.getItem(DK))||{})[todayKey()]||{wins:0,loses:0}}catch{return{wins:0,loses:0}}};
+const setSt=s=>{let a={};try{a=JSON.parse(localStorage.getItem(DK))||{}}catch{}a[todayKey()]=s;localStorage.setItem(DK,JSON.stringify(a))};
+const getPr=()=>{try{return JSON.parse(localStorage.getItem(PK))||{nick:"",code:"",uid:"u_"+Math.random().toString(36).slice(2,9)}}catch{return{nick:"",code:"",uid:"u_"+Math.random().toString(36).slice(2,9)}}};
+const setPr=p=>localStorage.setItem(PK,JSON.stringify(p));
+const getTd=()=>{try{return JSON.parse(localStorage.getItem(TK))||[{id:1,t:"大学の課題を終わらせる",d:false}]}catch{return[]}};
+const setTd=t=>localStorage.setItem(TK,JSON.stringify(t));
+
+function ui(){
+  const s=getSt();
+  document.getElementById("wCnt").textContent=s.wins+"回";
+  document.getElementById("lCnt").textContent=s.loses+"回";
+  document.getElementById("wCntL").textContent=s.wins+"回";
+  document.getElementById("mCntL").textContent=(s.wins*10)+"分";
+  const td=getTd(),un=td.filter(x=>!x.d);
+  document.getElementById("todoAlert").classList.toggle("hidden",un.length===0);
+  document.getElementById("todoRem").innerHTML=un.map(x=>`<div>・${x.t}</div>`).join("");
+  document.getElementById("todoList").innerHTML=td.map(x=>`<div class="t-item ${x.d?"done":""}"><span onclick="togTd(${x.id})">${x.d?"✅":"⬜"} ${x.t}</span><button onclick="delTd(${x.id})">削除</button></div>`).join("");
+}
+document.getElementById("addTodo").onclick=()=>{const i=document.getElementById("todoIn");if(!i.value.trim())return;const t=getTd();t.push({id:Date.now(),t:i.value.trim(),d:false});setTd(t);i.value="";ui()};
+window.togTd=id=>{setTd(getTd().map(x=>x.id===id?{...x,d:!x.d}:x));ui()};
+window.delTd=id=>{setTd(getTd().filter(x=>x.id!==id));ui()};
+
+const pr=getPr();document.getElementById("nickIn").value=pr.nick;document.getElementById("codeIn").value=pr.code;
+ui();
+
+const lu=parseInt(localStorage.getItem(LK)||"0",10);
+if(lu>Date.now()){showLock(lu)}else{
+  let sec=5;const b=document.getElementById("allowBtn");
+  const iv=setInterval(()=>{sec--;if(sec>0){b.textContent=`それでも見る（あと ${sec} 秒）`}else{clearInterval(iv);b.disabled=false;b.classList.add("ready");b.textContent="それでも見る（10分間許可）"}},1000);
+}
+async function doResist(){const s=getSt();s.wins++;setSt(s);const u=Date.now()+600000;localStorage.setItem(LK,String(u));ui();showLock(u);if(window.sync)await window.sync()}
+async function doAllow(){const s=getSt();s.loses++;setSt(s);ui();if(window.sync){try{await window.sync()}catch{}}location.href="shortcuts://run-shortcut?name="+encodeURIComponent("ドパガキ")+"&input=text&text=allow"}
+function showLock(u){document.getElementById("mainScr").classList.add("hidden");document.getElementById("lockScr").classList.remove("hidden");const f=()=>{const d=Math.max(0,u-Date.now());document.getElementById("lTimer").textContent=`${String(Math.floor(d/60000)).padStart(2,"0")}:${String(Math.floor((d%60000)/1000)).padStart(2,"0")}`};f();setInterval(f,500)}
+window.kingTxt="";
+async function doShare(){const s=getSt();const tx=`【Dopa Checker】我慢:${s.wins}回 / 敗北:${s.loses}回${window.kingTxt?"\n"+window.kingTxt:""}\n#本日のドパガキ`;if(navigator.share){try{await navigator.share({text:tx})}catch{}}else{await navigator.clipboard.writeText(tx);alert("コピーしました！")}}
+</script>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,doc,setDoc,collection,query,where,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const db=getFirestore(initializeApp({apiKey:"AIzaSyCgFUNhqcxzwCE3dBpy-H91PIUoPVjpYI8",authDomain:"dopa-checker25.firebaseapp.com",projectId:"dopa-checker25",storageBucket:"dopa-checker25.firebasestorage.app",messagingSenderId:"401502664004",appId:"1:401502664004:web:61da0b0ba19de113031311"}));
+window.sync=async()=>{
+  const p=getPr(),st=document.getElementById("syncSt"),bg=document.getElementById("gBadge");
+  if(!p.nick||!p.code){bg.textContent="未参加";return}
+  bg.textContent=p.code;st.textContent="同期中...";
+  try{
+    const td=todayKey(),s=getSt();
+    await setDoc(doc(db,"daily_scores",`${td}_${p.code}_${p.uid}`),{date:td,groupCode:p.code,userId:p.uid,nickname:p.nick,loses:s.loses,wins:s.wins,updatedAt:Date.now()});
+    const snap=await getDocs(query(collection(db,"daily_scores"),where("date","==",td),where("groupCode","==",p.code)));
+    const m=[];snap.forEach(d=>m.push(d.data()));
+    m.sort((a,b)=>((b.loses||0)-(a.loses||0))||((a.wins||0)-(b.wins||0)));
+    if(m.length){
+      const k=m[0];window.kingTxt=`👑本日のドパガキ:${k.nickname}(敗北${k.loses||0}回)`;
+      document.getElementById("dopaList").innerHTML=`<div class="king"><div style="font-size:11px;color:var(--danger);font-weight:700">👑 本日のドパガキ</div><div style="font-size:17px;font-weight:800">${k.nickname}（敗北 ${k.loses||0}回）</div><div style="font-size:11.5px;color:var(--muted)">我慢成功: ${k.wins||0}回</div></div>`+m.map((x,i)=>`<div class="row"><span><b>${i===0?"👑":(i+1)+"位"} ${x.nickname}</b></span><span>敗北<b>${x.loses||0}</b> / 我慢<span style="color:var(--success)">${x.wins||0}</span></span></div>`).join("");
     }
-
-    function loadDailyStats() {
-      const today = getTodayKey();
-      try {
-        const all = JSON.parse(localStorage.getItem(DAILY_KEY)) || {};
-        return all[today] || { wins: 0, loses: 0 };
-      } catch {
-        return { wins: 0, loses: 0 };
-      }
-    }
-
-    function saveDailyStats(stats) {
-      const today = getTodayKey();
-      let all = {};
-      try { all = JSON.parse(localStorage.getItem(DAILY_KEY)) || {}; } catch {}
-      all[today] = stats;
-      localStorage.setItem(DAILY_KEY, JSON.stringify(all));
-    }
-
-    function loadProfile() {
-      try {
-        return JSON.parse(localStorage.getItem(PROFILE_KEY)) || { nickname: "", groupCode: "", userId: "u_" + Math.random().toString(36).slice(2, 10) };
-      } catch {
-        return { nickname: "", groupCode: "", userId: "u_" + Math.random().toString(36).slice(2, 10) };
-      }
-    }
-    function saveProfile(p) { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
-
-    function loadTodos() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(TODO_KEY));
-        if (saved) return saved;
-      } catch {}
-      return [
-        { id: 1, text: "大学の課題・復習を終わらせる", done: false },
-        { id: 2, text: "スマホを置いてやるべき作業を進める", done: false }
-      ];
-    }
-    function saveTodos(todos) { localStorage.setItem(TODO_KEY, JSON.stringify(todos)); }
-
-    function updateStatsUI() {
-      const stats = loadDailyStats();
-      const mins = stats.wins * 10;
-      document.getElementById("winCount").textContent = `${stats.wins}回`;
-      document.getElementById("loseCount").textContent = `${stats.loses}回`;
-      document.getElementById("winCountLock").textContent = `${stats.wins}回`;
-      document.getElementById("savedMinutesLock").textContent = `${mins}分`;
-    }
-
-    function renderTodos() {
-      const todos = loadTodos();
-      const uncompleted = todos.filter(t => !t.done);
-      const alertBox = document.getElementById("todoAlertBox");
-      const reminderList = document.getElementById("todoReminderList");
-      reminderList.innerHTML = "";
-
-      if (uncompleted.length > 0) {
-        alertBox.classList.remove("hidden");
-        uncompleted.forEach(t => {
-          const li = document.createElement("li");
-          li.textContent = `・${t.text}`;
-          reminderList.appendChild(li);
-        });
-      } else {
-        alertBox.classList.add("hidden");
-      }
-
-      const manageList = document.getElementById("todoManageList");
-      manageList.innerHTML = "";
-      todos.forEach(t => {
-        const div = document.createElement("div");
-        div.className = `todo-manage-item ${t.done ? "done" : ""}`;
-        div.innerHTML = `
-          <span onclick="toggleTodo(${t.id})" style="cursor:pointer; flex:1;">${t.done ? "✅" : "⬜"} ${t.text}</span>
-          <div class="todo-actions"><button onclick="deleteTodo(${t.id})">削除</button></div>
-        `;
-        manageList.appendChild(div);
-      });
-    }
-
-    document.getElementById("addTodoBtn").addEventListener("click", () => {
-      const input = document.getElementById("todoInput");
-      const text = input.value.trim();
-      if (!text) return;
-      const todos = loadTodos();
-      todos.push({ id: Date.now(), text, done: false });
-      saveTodos(todos);
-      input.value = "";
-      renderTodos();
-    });
-
-    window.toggleTodo = (id) => {
-      saveTodos(loadTodos().
+    st.textContent=`✅ 同期完了(${m.length}人)`;
+  }catch{st.textContent="⚠️ 同期エラー"}
+};
+document.getElementById("saveGrp").onclick=()=>{const n=document.getElementById("nickIn").value.trim(),c=document.getElementById("codeIn").value.trim();if(!n||!c)return alert("名前と合言葉を入れてね");const p=getPr();p.nick=n;p.code=c;setPr(p);window.sync()};
+window.sync();
+</script>
+</body>
+</html>
